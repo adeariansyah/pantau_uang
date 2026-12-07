@@ -38,6 +38,7 @@ class TransactionModel {
     return {
       if (id != null) 'id': id,
       'amount': amount,
+      'type': type,
       'account_id': accountId,
       'target_account_id': targetAccountId,
       'category_id': categoryId,
