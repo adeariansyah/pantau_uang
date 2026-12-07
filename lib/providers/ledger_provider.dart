@@ -38,6 +38,8 @@ class LedgerProvider extends ChangeNotifier {
       _accounts = await DatabaseHelper.instance.getActiveAccounts();
       _categories = await DatabaseHelper.instance.getActiveCategories();
       _transactions = await DatabaseHelper.instance.getAllTransactions();
+    } catch (e) {
+      debugPrint('Error SQLite: $e');
     } finally {
       _isLoading = false;
       notifyListeners();

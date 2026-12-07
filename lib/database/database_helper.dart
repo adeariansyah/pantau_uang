@@ -65,7 +65,7 @@ class DatabaseHelper {
         note TEXT,
         FOREIGN KEY (account_id) REFERENCES accounts (id),
         FOREIGN KEY (target_account_id) REFERENCES accounts (id),
-        FOREIGN KEY (category_id) REFERENCES categories (id),
+        FOREIGN KEY (category_id) REFERENCES categories (id)
       )
     ''');
 
