@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/ledger_provider.dart';
+import 'screens/main_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -20,29 +21,7 @@ class PantauUangApp extends StatelessWidget {
         title: 'PantauUang',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        home: const _TemporaryHomeScreen(),
-      ),
-    );
-  }
-}
-
-class _TemporaryHomeScreen extends StatelessWidget {
-  const _TemporaryHomeScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<LedgerProvider>();
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Pantau Uang')),
-      body: Center(
-        child: provider.isLoading
-            ? const CircularProgressIndicator()
-            : Text(
-                'Database Siap: ${provider.accounts.length} Akun, '
-                '${provider.categories.length} Kategori',
-                textAlign: .center,
-              ),
+        home: const MainScreen(),
       ),
     );
   }
