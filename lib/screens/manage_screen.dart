@@ -408,9 +408,7 @@ class _ManageScreenState extends State<ManageScreen> {
                     cat.name,
                     style: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: isIncome
-                          ? AppColors.income
-                          : AppColors.textPrimary,
+                      color: isIncome ? AppColors.income : AppColors.expense,
                     ),
                   ),
                   const SizedBox(height: 2),
