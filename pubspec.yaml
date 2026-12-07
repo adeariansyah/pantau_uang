@@ -1,6 +1,6 @@
 name: pantau_uang
 description: "A new Flutter project."
-publish_to: 'none'
+publish_to: "none"
 version: 0.1.0+1
 
 environment:
@@ -9,7 +9,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  intl: ^0.20.3
   material_ui: ^1.1.0
+  path: ^1.9.1
+  provider: ^6.1.5+1
+  sqflite: ^2.4.6
 
 dev_dependencies:
   flutter_test:
@@ -18,3 +22,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  fonts:
+    - family: SpaceMono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono-Bold.ttf
+          weight: 700
