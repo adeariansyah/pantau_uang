@@ -31,22 +31,13 @@ class _ManageScreenState extends State<ManageScreen> {
     );
   }
 
-  // modal tambah/edit akun
+  // memanggil modal akun/kategori
+
   Future<void> _showAccountModal(
     BuildContext context, {
     AccountModel? existing,
   }) async {
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final balanceController = TextEditingController(
-      text: existing != null ? existing.balance.toStringAsFixed(0) : '0',
-    );
-    String selectedType = existing?.type ?? 'Cash';
-    bool isSaving = false;
-
-    const accountTypes = ['Cash', 'Debit', 'E-Money'];
-
-    await showModalBottomSheet<void>(
+    final savedMessage = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.background,
@@ -54,227 +45,19 @@ class _ManageScreenState extends State<ManageScreen> {
         borderRadius: BorderRadius.zero,
         side: BorderSide(color: AppColors.primary, width: 1.5),
       ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (modalContext, setModalState) {
-            final textTheme = Theme.of(modalContext).textTheme;
-
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
-              ),
-              child: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Modal
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            existing == null ? 'TAMBAH AKUN' : 'EDIT AKUN',
-                            style: textTheme.headlineSmall,
-                          ),
-                          InkWell(
-                            onTap: () => Navigator.of(sheetContext).pop(),
-                            child: const Icon(
-                              Icons.close,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Input Nama Akun
-                      Text('NAMA AKUN', style: textTheme.labelSmall),
-                      const SizedBox(height: 4),
-                      TextFormField(
-                        controller: nameController,
-                        autofocus: true,
-                        style: textTheme.bodyMedium,
-                        decoration: const InputDecoration(
-                          hintText: 'Contoh: Dompet, BCA, GoPay',
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Nama akun wajib diisi';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Pemilih Jenis Akun
-                      Text('JENIS AKUN', style: textTheme.labelSmall),
-                      const SizedBox(height: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: AppColors.primary,
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          children: List.generate(accountTypes.length, (idx) {
-                            final type = accountTypes[idx];
-                            final isSelected = selectedType == type;
-
-                            return Expanded(
-                              child: GestureDetector(
-                                onTap: () {
-                                  setModalState(() => selectedType = type);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AppColors.primary
-                                        : AppColors.surfaceContainer,
-                                    border: idx < accountTypes.length - 1
-                                        ? const Border(
-                                            right: BorderSide(
-                                              color: AppColors.primary,
-                                              width: 1,
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    type.toUpperCase(),
-                                    style: textTheme.labelSmall?.copyWith(
-                                      fontSize: 11,
-                                      color: isSelected
-                                          ? AppColors.onPrimary
-                                          : AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Input Saldo Awal / Koreksi Saldo
-                      Text(
-                        existing == null ? 'SALDO AWAL (RP)' : 'SALDO (RP)',
-                        style: textTheme.labelSmall,
-                      ),
-                      const SizedBox(height: 4),
-                      TextFormField(
-                        controller: balanceController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          signed: true,
-                        ),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'^-?\d*')),
-                        ],
-                        style: textTheme.bodyMedium,
-                        decoration: const InputDecoration(
-                          prefixText: 'Rp ',
-                          hintText: '0',
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Saldo wajib diisi (isi 0 jika kosong)';
-                          }
-                          if (double.tryParse(val.trim()) == null) {
-                            return 'Format angka tidak valid';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Tombol Simpan
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: isSaving
-                              ? null
-                              : () async {
-                                  if (!formKey.currentState!.validate()) return;
-                                  setModalState(() => isSaving = true);
-
-                                  final name = nameController.text.trim();
-                                  final balance = double.parse(
-                                    balanceController.text.trim(),
-                                  );
-                                  final provider = context
-                                      .read<LedgerProvider>();
-
-                                  if (existing == null) {
-                                    await provider.addAccount(
-                                      AccountModel(
-                                        name: name,
-                                        type: selectedType,
-                                        balance: balance,
-                                      ),
-                                    );
-                                  } else {
-                                    await provider.updateAccount(
-                                      existing.copyWith(
-                                        name: name,
-                                        type: selectedType,
-                                        balance: balance,
-                                      ),
-                                    );
-                                  }
-
-                                  if (!sheetContext.mounted) return;
-                                  Navigator.of(sheetContext).pop();
-                                  if (context.mounted) {
-                                    _showSnackBar(
-                                      context,
-                                      existing == null
-                                          ? 'Akun berhasil ditambahkan'
-                                          : 'Akun berhasil diperbarui',
-                                    );
-                                  }
-                                },
-                          child: Text(
-                            isSaving ? 'MENYIMPAN...' : 'SIMPAN AKUN',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _AccountFormSheet(existing: existing),
     );
 
-    nameController.dispose();
-    balanceController.dispose();
+    if (savedMessage != null && context.mounted) {
+      _showSnackBar(context, savedMessage);
+    }
   }
 
-  // modal tambah/edit kategori
   Future<void> _showCategoryModal(
     BuildContext context, {
     CategoryModel? existing,
   }) async {
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    String selectedType = existing?.type ?? 'expense';
-    bool isSaving = false;
-
-    const categoryTypes = [('expense', 'PENGELUARAN'), ('income', 'PEMASUKAN')];
-
-    await showModalBottomSheet<void>(
+    final savedMessage = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.background,
@@ -282,180 +65,16 @@ class _ManageScreenState extends State<ManageScreen> {
         borderRadius: BorderRadius.zero,
         side: BorderSide(color: AppColors.primary, width: 1.5),
       ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (modalContext, setModalState) {
-            final textTheme = Theme.of(modalContext).textTheme;
-
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
-              ),
-              child: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Modal
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            existing == null
-                                ? 'TAMBAH KATEGORI'
-                                : 'EDIT KATEGORI',
-                            style: textTheme.headlineSmall,
-                          ),
-                          InkWell(
-                            onTap: () => Navigator.of(sheetContext).pop(),
-                            child: const Icon(
-                              Icons.close,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Input Nama Kategori
-                      Text('NAMA KATEGORI', style: textTheme.labelSmall),
-                      const SizedBox(height: 4),
-                      TextFormField(
-                        controller: nameController,
-                        autofocus: true,
-                        style: textTheme.bodyMedium,
-                        decoration: const InputDecoration(
-                          hintText: 'Contoh: Kopi, Freelance, Listrik',
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Nama kategori wajib diisi';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Pemilih Jenis Kategori
-                      Text('JENIS KATEGORI', style: textTheme.labelSmall),
-                      const SizedBox(height: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: AppColors.primary,
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          children: List.generate(categoryTypes.length, (idx) {
-                            final (value, label) = categoryTypes[idx];
-                            final isSelected = selectedType == value;
-
-                            return Expanded(
-                              child: GestureDetector(
-                                onTap: () {
-                                  setModalState(() => selectedType = value);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AppColors.primary
-                                        : AppColors.surfaceContainer,
-                                    border: idx < categoryTypes.length - 1
-                                        ? const Border(
-                                            right: BorderSide(
-                                              color: AppColors.primary,
-                                              width: 1,
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    label,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      fontSize: 11,
-                                      color: isSelected
-                                          ? AppColors.onPrimary
-                                          : AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Tombol Simpan
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: isSaving
-                              ? null
-                              : () async {
-                                  if (!formKey.currentState!.validate()) return;
-                                  setModalState(() => isSaving = true);
-
-                                  final name = nameController.text.trim();
-                                  final provider = context
-                                      .read<LedgerProvider>();
-
-                                  if (existing == null) {
-                                    await provider.addCategory(
-                                      CategoryModel(
-                                        name: name,
-                                        type: selectedType,
-                                      ),
-                                    );
-                                  } else {
-                                    await provider.updateCategory(
-                                      existing.copyWith(
-                                        name: name,
-                                        type: selectedType,
-                                      ),
-                                    );
-                                  }
-
-                                  if (!sheetContext.mounted) return;
-                                  Navigator.of(sheetContext).pop();
-                                  if (context.mounted) {
-                                    _showSnackBar(
-                                      context,
-                                      existing == null
-                                          ? 'Kategori berhasil ditambahkan'
-                                          : 'Kategori berhasil diperbarui',
-                                    );
-                                  }
-                                },
-                          child: Text(
-                            isSaving ? 'MENYIMPAN...' : 'SIMPAN KATEGORI',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _CategoryFormSheet(existing: existing),
     );
 
-    nameController.dispose();
+    if (savedMessage != null && context.mounted) {
+      _showSnackBar(context, savedMessage);
+    }
   }
 
-  // konfirmasi hapus akun/kategori
+  // fitur konfirmasi hapus akun/kategori
+
   Future<void> _confirmDeleteAccount(
     BuildContext context,
     AccountModel account,
@@ -564,7 +183,7 @@ class _ManageScreenState extends State<ManageScreen> {
     }
   }
 
-  // tampilan utama menu kelola
+  // tampilan menu kelola
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<LedgerProvider>();
@@ -830,6 +449,392 @@ class _ManageScreenState extends State<ManageScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+// widget modal bottom sheet akun
+class _AccountFormSheet extends StatefulWidget {
+  final AccountModel? existing;
+
+  const _AccountFormSheet({this.existing});
+
+  @override
+  State<_AccountFormSheet> createState() => _AccountFormSheetState();
+}
+
+class _AccountFormSheetState extends State<_AccountFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _balanceController;
+  late String _selectedType;
+  bool _isSaving = false;
+
+  static const _accountTypes = ['Cash', 'Debit', 'E-Money'];
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.existing?.name ?? '');
+    _balanceController = TextEditingController(
+      text: widget.existing != null
+          ? widget.existing!.balance.toStringAsFixed(0)
+          : '0',
+    );
+    _selectedType = widget.existing?.type ?? 'Cash';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _balanceController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSaving = true);
+
+    try {
+      final name = _nameController.text.trim();
+      final balance = double.parse(_balanceController.text.trim());
+      final provider = context.read<LedgerProvider>();
+
+      if (widget.existing == null) {
+        await provider.addAccount(
+          AccountModel(name: name, type: _selectedType, balance: balance),
+        );
+      } else {
+        await provider.updateAccount(
+          widget.existing!.copyWith(
+            name: name,
+            type: _selectedType,
+            balance: balance,
+          ),
+        );
+      }
+
+      if (!mounted) return;
+      FocusManager.instance.primaryFocus?.unfocus();
+      Navigator.of(context).pop(
+        widget.existing == null
+            ? 'Akun berhasil ditambahkan'
+            : 'Akun berhasil diperbarui',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.existing == null ? 'TAMBAH AKUN' : 'EDIT AKUN',
+                    style: textTheme.headlineSmall,
+                  ),
+                  InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: const Icon(Icons.close, color: AppColors.primary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('NAMA AKUN', style: textTheme.labelSmall),
+              const SizedBox(height: 4),
+              TextFormField(
+                controller: _nameController,
+                autofocus: true,
+                style: textTheme.bodyMedium,
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: Dompet, BCA, GoPay',
+                ),
+                validator: (val) => (val == null || val.trim().isEmpty)
+                    ? 'Nama akun wajib diisi'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              Text('JENIS AKUN', style: textTheme.labelSmall),
+              const SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.primary, width: 1),
+                ),
+                child: Row(
+                  children: List.generate(_accountTypes.length, (idx) {
+                    final type = _accountTypes[idx];
+                    final isSelected = _selectedType == type;
+
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedType = type),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.surfaceContainer,
+                            border: idx < _accountTypes.length - 1
+                                ? const Border(
+                                    right: BorderSide(
+                                      color: AppColors.primary,
+                                      width: 1,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            type.toUpperCase(),
+                            style: textTheme.labelSmall?.copyWith(
+                              fontSize: 11,
+                              color: isSelected
+                                  ? AppColors.onPrimary
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                widget.existing == null ? 'SALDO AWAL (RP)' : 'SALDO (RP)',
+                style: textTheme.labelSmall,
+              ),
+              const SizedBox(height: 4),
+              TextFormField(
+                controller: _balanceController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  signed: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^-?\d*')),
+                ],
+                style: textTheme.bodyMedium,
+                decoration: const InputDecoration(
+                  prefixText: 'Rp ',
+                  hintText: '0',
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Saldo wajib diisi (isi 0 jika kosong)';
+                  }
+                  if (double.tryParse(val.trim()) == null) {
+                    return 'Format angka tidak valid';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _save,
+                  child: Text(_isSaving ? 'MENYIMPAN...' : 'SIMPAN AKUN'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// widget modal bottom sheet kategori
+class _CategoryFormSheet extends StatefulWidget {
+  final CategoryModel? existing;
+
+  const _CategoryFormSheet({this.existing});
+
+  @override
+  State<_CategoryFormSheet> createState() => _CategoryFormSheetState();
+}
+
+class _CategoryFormSheetState extends State<_CategoryFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late String _selectedType;
+  bool _isSaving = false;
+
+  static const _categoryTypes = [
+    ('expense', 'PENGELUARAN'),
+    ('income', 'PEMASUKAN'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.existing?.name ?? '');
+    _selectedType = widget.existing?.type ?? 'expense';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSaving = true);
+
+    try {
+      final name = _nameController.text.trim();
+      final provider = context.read<LedgerProvider>();
+
+      if (widget.existing == null) {
+        await provider.addCategory(
+          CategoryModel(name: name, type: _selectedType),
+        );
+      } else {
+        await provider.updateCategory(
+          widget.existing!.copyWith(name: name, type: _selectedType),
+        );
+      }
+
+      if (!mounted) return;
+      FocusManager.instance.primaryFocus?.unfocus();
+      Navigator.of(context).pop(
+        widget.existing == null
+            ? 'Kategori berhasil ditambahkan'
+            : 'Kategori berhasil diperbarui',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.existing == null
+                        ? 'TAMBAH KATEGORI'
+                        : 'EDIT KATEGORI',
+                    style: textTheme.headlineSmall,
+                  ),
+                  InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: const Icon(Icons.close, color: AppColors.primary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('NAMA KATEGORI', style: textTheme.labelSmall),
+              const SizedBox(height: 4),
+              TextFormField(
+                controller: _nameController,
+                autofocus: true,
+                style: textTheme.bodyMedium,
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: Kopi, Freelance, Listrik',
+                ),
+                validator: (val) => (val == null || val.trim().isEmpty)
+                    ? 'Nama kategori wajib diisi'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              Text('JENIS KATEGORI', style: textTheme.labelSmall),
+              const SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.primary, width: 1),
+                ),
+                child: Row(
+                  children: List.generate(_categoryTypes.length, (idx) {
+                    final (value, label) = _categoryTypes[idx];
+                    final isSelected = _selectedType == value;
+
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedType = value),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.surfaceContainer,
+                            border: idx < _categoryTypes.length - 1
+                                ? const Border(
+                                    right: BorderSide(
+                                      color: AppColors.primary,
+                                      width: 1,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            label,
+                            style: textTheme.labelSmall?.copyWith(
+                              fontSize: 11,
+                              color: isSelected
+                                  ? AppColors.onPrimary
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _save,
+                  child: Text(_isSaving ? 'MENYIMPAN...' : 'SIMPAN KATEGORI'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
