@@ -3,10 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'providers/ledger_provider.dart';
 import 'screens/main_screen.dart';
-import 'theme/app_theme.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
   runApp(const PantauUangApp());
 }
 
@@ -16,11 +14,11 @@ class PantauUangApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => LedgerProvider()..loadAllData(),
+      create: (_) => LedgerProvider(),
       child: MaterialApp(
-        title: 'PantauUang',
+        title: 'PantauUangku',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
+        theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
         home: const MainScreen(),
       ),
     );
